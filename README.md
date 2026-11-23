@@ -2,7 +2,7 @@
 
 Developed and coded by **[MENJ](https://github.com/menj)**.
 
-Automatically search and download images from **Wikimedia Commons** using Python. A command selects matching files, downloads them, and saves attribution and source metadata without interactive selection. No API key is needed.
+Automatically search and download images from **Wikimedia Commons** and **Flickr** using Python. A command selects matching files, downloads them, and saves attribution and source metadata without interactive selection. No API key is needed; a Flickr key is optional.
 
 ## Install
 
@@ -50,6 +50,35 @@ Search results retain API relevance order. Category mode uses direct members onl
 Use `--include-tags` to fetch non-hidden Commons categories into the JSON metadata
 and readable text sidecars. `--page-id 123 --count 1` selects an exact Commons
 file page through the same core used by the WordPress bridge.
+
+## Flickr
+
+```bash
+python commons_image_dl.py --flickr-query "Walters Quran manuscript" --count 10
+python commons_image_dl.py --flickr-photo https://www.flickr.com/photos/medmss/4690325515/ --count 1
+python commons_image_dl.py --flickr-photo 4690325515 --flickr-photo 4690313801 --count 2
+python commons_image_dl.py --flickr-query "Istanbul mosque" --flickr-license 4 5 9 10 11 12 --count 5
+```
+
+`--flickr-query` searches Flickr photos; repeat it for several searches. `--flickr-photo` takes a photo ID or a photo page URL. Each photo is downloaded at the **largest size its owner allows**, which is the uploaded original wherever the owner has not withheld it. The `size_label` field in the sidecar records which size was taken (`o` is the original).
+
+**Licences.** `--flickr-license` takes Flickr's numeric licence IDs. The default, `7 9 10`, accepts only the public-domain marks: *No known copyright restrictions* (Flickr Commons institutions), *CC0 1.0* and *Public Domain Mark 1.0*. Add Creative Commons IDs to widen the search; attribution and ShareAlike terms then apply.
+
+| ID | Licence | ID | Licence |
+|---|---|---|---|
+| 0 | All Rights Reserved | 9 | CC0 1.0 |
+| 1 | CC BY-NC-SA 2.0 | 10 | Public Domain Mark 1.0 |
+| 2 | CC BY-NC 2.0 | 11 | CC BY 4.0 |
+| 3 | CC BY-NC-ND 2.0 | 12 | CC BY-SA 4.0 |
+| 4 | CC BY 2.0 | 13 | CC BY-ND 4.0 |
+| 5 | CC BY-SA 2.0 | 14 | CC BY-NC 4.0 |
+| 6 | CC BY-ND 2.0 | 15 | CC BY-NC-SA 4.0 |
+| 7 | No known copyright restrictions | 16 | CC BY-NC-ND 4.0 |
+| 8 | United States Government Work | | |
+
+**With or without a key.** Set the `FLICKR_API_KEY` environment variable to use the official [Flickr REST API](https://www.flickr.com/services/api/) (`flickr.photos.search`, `flickr.photos.getInfo`, `flickr.photos.getSizes`). The key is read from the environment only, sent only to `api.flickr.com`, and removed from any error message; it is never written to a sidecar or manifest. Without a key, the tool reads the photo data Flickr embeds in its public search and photo pages. That fallback needs one page request per photo and depends on Flickr's page layout: if Flickr changes it, the run stops with a clear error, and a key restores service.
+
+`--min-width`, `--min-height`, `--formats`, `--count`, `--max-candidates`, `--max-bytes`, `--dry-run` and `--include-tags` (the photo's Flickr tags) work as they do for Commons. `--license` and `--magnus` are Commons-only and are rejected in Flickr mode. Flickr files are named `flickr-<photo id>-<title>-<hash>.<ext>`, and their `.json` and `.txt` sidecars carry the owner, the photo page, the licence and its URL in the same fields as Commons files. A photo that cannot be read (private, deleted, or an empty response from Flickr's image servers) is recorded under `failures` in the manifest and the run continues.
 
 ## Batch searches and filtering
 
@@ -112,6 +141,7 @@ The reusable AI build specification is in [docs/build-instructions.yaml](docs/bu
 - [API etiquette](https://www.mediawiki.org/wiki/API:Etiquette)
 - [Magnus Commons API](https://magnustools.toolforge.org/commonsapi/)
 - [Historic Commons API license data](https://commons.wikimedia.org/wiki/Commons:Commons_API)
+- [Flickr API](https://www.flickr.com/services/api/) and [flickr.photos.licenses.getInfo](https://www.flickr.com/services/api/flickr.photos.licenses.getInfo.html)
 
 ## License and credits
 
@@ -121,5 +151,5 @@ Developed and coded by **MENJ**. This software is licensed under the
 **GNU General Public License, version 3 only** (`GPL-3.0-only`).
 See [LICENSE](LICENSE) for the full terms.
 
-Downloaded Wikimedia Commons media retain their own licenses and attribution
-requirements, as recorded in the accompanying metadata.
+Downloaded Wikimedia Commons and Flickr media retain their own licenses and
+attribution requirements, as recorded in the accompanying metadata.

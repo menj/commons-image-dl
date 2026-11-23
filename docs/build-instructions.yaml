@@ -38,6 +38,16 @@ sources:
     - Use the primary MediaWiki Action API for discovery and image URLs; do not scrape search HTML.
     - Verify API parameters against official documentation when changing integrations.
     - Treat the historic Commons API license table as incomplete reference data, not an exhaustive registry.
+  flickr:
+    api: https://api.flickr.com/services/rest/
+    references:
+      - https://www.flickr.com/services/api/
+      - https://www.flickr.com/services/api/flickr.photos.licenses.getInfo.html
+    guidance:
+      - Use the Flickr REST API when FLICKR_API_KEY is set; read the key from the environment only and never write or log it.
+      - Without a key, read the modelExport JSON embedded in public search and photo pages; fail clearly if it is absent.
+      - Download the largest size the owner allows, preferring the original; record the size label.
+      - Default to licence IDs 7, 9 and 10 (public-domain marks); wider licences only on request.
 
 cli:
   mutually_exclusive_sources:
@@ -46,6 +56,8 @@ cli:
     category: Direct file members of a category, with an optional Category prefix.
     file: Repeatable exact filenames, with or without a File prefix.
     uploader: Files whose latest version was uploaded by a given Commons user.
+    flickr_query: Repeatable Flickr photo search, filtered by --flickr-license.
+    flickr_photo: Repeatable Flickr photo ID or photo page URL.
     near: Latitude and longitude with a configurable radius in metres.
     random: Random file discovery with a hard candidate budget.
   controls:

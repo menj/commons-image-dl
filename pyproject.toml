@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "commons-image-dl"
-version = "0.1.0"
-description = "Automatically search and download Wikimedia Commons images with attribution metadata"
+version = "0.2.0"
+description = "Automatically search and download Wikimedia Commons and Flickr images with attribution metadata"
 requires-python = ">=3.10"
 dependencies = ["requests>=2.32.4,<3", "Pillow>=11.3,<13"]
 readme = "README.md"
