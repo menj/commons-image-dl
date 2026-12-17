@@ -43,7 +43,13 @@ python commons_image_dl.py --uploader "FlickrLickr" --count 10
 python commons_image_dl.py --random --count 5
 ```
 
-Downloads always use the full-resolution original file supplied by Commons: the largest available size of the current file version. No thumbnails, resizing or format conversion are used. The former `--width` option has been removed; remove it from existing commands.
+By default a download is the full-resolution original file supplied by Commons: the largest available size of the current file version, with no resizing or format conversion.
+
+`--width N` downloads a thumbnail N pixels wide, rendered and cached by Commons, when the original is wider than N; a narrower original is downloaded as it is. The thumbnail is much lighter than a large original and puts less load on Wikimedia's servers. Commons keeps ready-made thumbnails at standard widths (250, 330, 500, 960, 1280 and 1920 among them), so one of those is served fastest. The thumbnail of a TIFF or other non-web original is usually a JPEG. The JSON sidecar records `variant` (`original` or `thumbnail`), the thumbnail's URL and dimensions, and the original's URL and dimensions.
+
+```bash
+python commons_image_dl.py --file "Sa-warthog.jpg" --width 1280 --count 1
+```
 
 Search results retain API relevance order. Category mode uses direct members only. Uploader mode means the uploader of the **latest file version**, not necessarily the photographer. Geographic discovery depends on Commons coordinates and may return fewer results than requested.
 
@@ -64,9 +70,9 @@ python commons_image_dl.py --query "Malaysia" --count 10 --dry-run
 
 `topics.txt` contains one query per line; blank lines and lines beginning with `#` are ignored. `--count` is the **total across all queries**, processed in their supplied order. Duplicated file page IDs count once per run. Earlier queries can fill the whole requested count.
 
-Filters use original dimensions and the downloaded file's MIME type. JPEG, PNG and WebP are enabled by default. GIF, TIFF and BMP are optional. SVG files are excluded because this tool validates supported raster originals. Videos, audio and PDFs are excluded. License matching uses the exact `LicenseShortName`, case-insensitively; repeat `--license` to allow multiple values. Missing license metadata is preserved rather than guessed; it will not pass a license filter.
+Filters use original dimensions and the original file's MIME type. JPEG, PNG and WebP are enabled by default. GIF, TIFF and BMP are optional. SVG files are excluded because this tool validates supported raster originals. Videos, audio and PDFs are excluded. License matching uses the exact `LicenseShortName`, case-insensitively; repeat `--license` to allow multiple values. Missing license metadata is preserved rather than guessed; it will not pass a license filter.
 
-`--max-candidates` defaults to 1,000 and bounds discovery, including rejected and duplicate candidates. There is no default download byte limit, so large originals are not excluded by the former 50 MiB cap. Set `--max-bytes` explicitly if needed; exceeding it fails the download without substituting a thumbnail. Increase the candidate limit when restrictive filters produce too few images. There is no guarantee that Commons has enough matching images.
+`--max-candidates` defaults to 1,000 and bounds discovery, including rejected and duplicate candidates. There is no default download byte limit, so large originals are not excluded by the former 50 MiB cap. Set `--max-bytes` explicitly if needed; exceeding it fails the download without substituting a thumbnail. Use `--width` to ask for a thumbnail instead. Increase the candidate limit when restrictive filters produce too few images. There is no guarantee that Commons has enough matching images.
 
 ## Output and repeat runs
 

@@ -26,7 +26,7 @@ from PIL import Image, UnidentifiedImageError
 
 API = "https://commons.wikimedia.org/w/api.php"
 MAGNUS = "https://magnustools.toolforge.org/commonsapi/"
-USER_AGENT = "commons-image-dl/0.1 (https://github.com/menj/commons-image-dl)"
+USER_AGENT = "commons-image-dl/0.2 (https://github.com/menj/commons-image-dl)"
 MIMES = {"jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp",
          "gif": "image/gif", "tiff": "image/tiff", "bmp": "image/bmp"}
 EXTENSIONS = {v: ("jpg" if k == "jpeg" else k) for k, v in MIMES.items()}
@@ -160,6 +160,9 @@ class Client:
     def discover(self, args):
         info = {"prop": "imageinfo", "iiprop": "url|size|mime|sha1|extmetadata|timestamp|user",
                 "iiextmetadatalanguage": args.language}
+        if args.width:
+            # Commons renders and caches the thumbnail; the original is not fetched.
+            info["iiurlwidth"] = args.width
         if args.query or args.queries_file:
             queries = args.query or []
             if args.queries_file:
@@ -236,6 +239,15 @@ def record_for(page, source, args):
         return None
     if mime not in {MIMES[fmt] for fmt in args.formats}:
         return None
+    url, mime_out = info.get("url"), mime
+    width, height = info.get("width"), info.get("height")
+    variant = "original"
+    if args.width and info.get("width", 0) > args.width:
+        url, mime_out = info.get("thumburl"), info.get("thumbmime") or mime
+        width, height = info.get("thumbwidth"), info.get("thumbheight")
+        variant = "thumbnail"
+        if not url or mime_out not in EXTENSIONS or not width or not height:
+            return None
     raw = info.get("extmetadata", {})
     metadata = {key: plain(value.get("value")) for key, value in raw.items() if isinstance(value, dict)}
     license_name = metadata.get("LicenseShortName", "")
@@ -243,11 +255,10 @@ def record_for(page, source, args):
         return None
     return {"page_id": page["pageid"], "title": page["title"], "discovery_source": source,
             "description_url": info.get("descriptionurl"), "original_url": info.get("url"),
-            "download_url": info.get("url"),
-            "mime": mime, "original_mime": info.get("mime"),
+            "download_url": url, "variant": variant,
+            "mime": mime_out, "original_mime": info.get("mime"),
             "original_width": info.get("width"), "original_height": info.get("height"),
-            "width": info.get("width"),
-            "height": info.get("height"),
+            "width": width, "height": height,
             "source_sha1": info.get("sha1"), "upload_timestamp": info.get("timestamp"),
             "uploader": info.get("user"), "author": metadata.get("Artist", ""),
             "credit": metadata.get("Credit", ""), "license": license_name,
@@ -348,12 +359,15 @@ def parser():
     p.add_argument("--output", type=Path, default=Path("downloads"))
     p.add_argument("--min-width", type=positive, default=1, help="Minimum original width")
     p.add_argument("--min-height", type=positive, default=1, help="Minimum original height")
+    p.add_argument("--width", type=positive,
+                   help="Download a Commons-rendered thumbnail this many pixels wide when the "
+                        "original is wider (default: full-resolution original)")
     p.add_argument("--formats", nargs="+", choices=sorted(MIMES), default=["jpeg", "png", "webp"])
     p.add_argument("--license", action="append", help="Exact LicenseShortName match, e.g. CC BY-SA 4.0")
     p.add_argument("--language", default="en")
     p.add_argument("--radius", type=positive, default=1000, help="Geo radius in metres, 10 to 10000")
     p.add_argument("--max-candidates", type=positive, default=1000)
-    p.add_argument("--max-bytes", type=positive, help="Optional byte limit per original (default: unlimited)")
+    p.add_argument("--max-bytes", type=positive, help="Optional byte limit per download (default: unlimited)")
     p.add_argument("--user-agent", default=USER_AGENT)
     p.add_argument("--include-tags", action="store_true", help="Fetch all non-hidden Commons categories as tags")
     p.add_argument("--magnus", action="store_true", help="Include optional Magnus JSON and structured data")

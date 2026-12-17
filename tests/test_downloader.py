@@ -51,7 +51,7 @@ class DownloaderTests(unittest.TestCase):
         self.assertIsNone(dl.record_for(page(), "test", self.args("--min-width", "900")))
         self.assertIsNone(dl.record_for({"missing": True}, "test", self.args()))
 
-    def test_original_selected_even_when_thumbnail_available(self):
+    def test_original_selected_by_default_even_when_thumbnail_available(self):
         p = page()
         info = p["imageinfo"][0]
         info.update(thumburl="https://upload.wikimedia.org/thumb.jpg",
@@ -66,7 +66,7 @@ class DownloaderTests(unittest.TestCase):
         info["mime"] = "image/svg+xml"
         self.assertIsNone(dl.record_for(p, "test", self.args()))
 
-    def test_discovery_never_requests_thumbnails(self):
+    def test_discovery_without_width_never_requests_thumbnails(self):
         client = dl.Client()
         try:
             client.api = Mock(return_value={"query": {"pages": [page()]}})
@@ -76,6 +76,59 @@ class DownloaderTests(unittest.TestCase):
             self.assertNotIn("thumbmime", params["iiprop"])
         finally:
             client.close()
+
+    def test_width_selects_thumbnail_only_when_original_is_wider(self):
+        p = page()
+        info = p["imageinfo"][0]
+        info.update(thumburl="https://upload.wikimedia.org/thumb/300px.png",
+                    thumbmime="image/png", thumbwidth=300, thumbheight=225)
+        record = dl.record_for(p, "test", self.args("--width", "300"))
+        self.assertEqual(record["download_url"], info["thumburl"])
+        self.assertEqual(record["original_url"], info["url"])
+        self.assertEqual(record["variant"], "thumbnail")
+        self.assertEqual((record["width"], record["height"]), (300, 225))
+        self.assertEqual((record["original_width"], record["original_height"]), (800, 600))
+        record = dl.record_for(p, "test", self.args("--width", "800"))
+        self.assertEqual(record["download_url"], info["url"])
+        self.assertEqual(record["variant"], "original")
+        self.assertEqual((record["width"], record["height"]), (800, 600))
+
+    def test_width_thumbnail_mime_and_missing_thumbnail(self):
+        p = page()
+        info = p["imageinfo"][0]
+        info.update(url="https://upload.wikimedia.org/x.tif", mime="image/tiff",
+                    thumburl="https://upload.wikimedia.org/thumb/x.tif/lossy-page1-300px-x.tif.jpg",
+                    thumbmime="image/jpeg", thumbwidth=300, thumbheight=225)
+        args = self.args("--width", "300", "--formats", "tiff")
+        record = dl.record_for(p, "test", args)
+        self.assertEqual(record["mime"], "image/jpeg")
+        self.assertEqual(record["original_mime"], "image/tiff")
+        self.assertTrue(dl.filename(record).endswith(".jpg"))
+        del info["thumburl"]
+        self.assertIsNone(dl.record_for(p, "test", args))
+
+    def test_width_requests_thumbnail_url(self):
+        client = dl.Client()
+        try:
+            client.api = Mock(return_value={"query": {"pages": [page()]}})
+            list(client.discover(self.args("--width", "1280")))
+            self.assertEqual(client.api.call_args.kwargs["iiurlwidth"], 1280)
+        finally:
+            client.close()
+
+    def test_width_download_fetches_thumbnail(self):
+        p = page()
+        p["imageinfo"][0].update(thumburl="https://upload.wikimedia.org/thumb/4px.png",
+                                 thumbmime="image/png", thumbwidth=4, thumbheight=4)
+        with tempfile.TemporaryDirectory() as directory:
+            client = Mock()
+            client.get.return_value = response(headers={"Content-Type": "image/png"}, payload=self.png())
+            record = dl.record_for(p, "test", self.args("--width", "4"))
+            dl.save_image(client, record, Path(directory), None)
+            client.get.assert_called_once_with("https://upload.wikimedia.org/thumb/4px.png", stream=True)
+            sidecar = json.loads((Path(directory) / (record["local_file"] + ".json")).read_text())
+            self.assertEqual(sidecar["variant"], "thumbnail")
+            self.assertEqual(sidecar["original_url"], p["imageinfo"][0]["url"])
 
     def test_default_download_has_no_byte_cap(self):
         args = self.args()

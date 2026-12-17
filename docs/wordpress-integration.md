@@ -92,7 +92,8 @@ apply. Repeated imports create new attachments; retain and reuse their IDs.
 
 ## Original image preservation
 
-Python always downloads the full-resolution original. PHP does not invoke
+The bridge does not pass `--width`, so Python downloads the full-resolution
+original. PHP does not invoke
 WordPress automatic scaling, re-encoding, EXIF rotation or intermediate-image
 generation, so the imported file retains the Python download's bytes. Attachment
 metadata contains original dimensions and an empty `sizes` array.

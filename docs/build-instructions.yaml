@@ -53,11 +53,12 @@ cli:
     output: Download directory; default downloads.
     min_width: Minimum original pixel width.
     min_height: Minimum original pixel height.
-    formats: Downloaded raster MIME formats; default jpeg, png and webp.
+    width: Optional thumbnail width; when the original is wider, download the Commons thumbnail from imageinfo thumburl (iiurlwidth) instead of the original.
+    formats: Original raster MIME formats; default jpeg, png and webp.
     license: Repeatable exact case-insensitive LicenseShortName allowlist.
     language: Metadata language; default en.
     max_candidates: Candidate budget including rejected and duplicate files; default 1000.
-    max_bytes: Optional streamed byte limit per original; unlimited by default.
+    max_bytes: Optional streamed byte limit per download; unlimited by default.
     user_agent: Identifiable tool User-Agent with an operator override.
     magnus: Optional metadata enrichment; failures do not block the primary download.
     dry_run: Write a discovery manifest without downloading image bytes.
@@ -85,8 +86,8 @@ api_implementation:
     - Pass all returned continuation keys unchanged and detect repeated continuation tokens.
     - Deduplicate page IDs, including across repeated queries.
     - Resolve exact filename redirects and skip missing or inaccessible files.
-    - Use the original imageinfo url, mime, width and height, ignoring thumbnail metadata.
-    - Never substitute a thumbnail when an original fails or exceeds an explicit byte limit.
+    - Without width, use the original imageinfo url, mime, width and height, ignoring thumbnail metadata; with width, use thumburl, thumbmime, thumbwidth and thumbheight only when the original is wider, and record variant.
+    - Never substitute a thumbnail unrequested when an original fails or exceeds an explicit byte limit.
     - Filter non-image media and unsupported originals, including SVG; do not render raster substitutes.
   magnus:
     image: '<filename without File: prefix>'
